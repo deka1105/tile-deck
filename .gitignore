@@ -20,3 +20,11 @@ firmware/
 # Local
 .DS_Store
 *.log
+
+# Auto-added by watcher
+.venv/
+.mypy_cache/
+.tox/
+dist/
+.pytest_cache/
+venv/
