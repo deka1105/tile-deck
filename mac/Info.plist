@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>tiledeck</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.deka1105.tiledeck</string>
+	<key>CFBundleName</key>
+	<string>Tile Deck</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.5.1</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Tile Deck sends the shortcuts and volume changes you tap.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Tile Deck talks to the Car Thing over Bluetooth.</string>
+</dict>
+</plist>

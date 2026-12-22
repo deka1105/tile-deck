@@ -1,0 +1,11 @@
+[
+  { "id": "safari", "label": "Safari", "icon": "🧭", "color": "#0284c7", "action": { "type": "app", "target": "Safari" } },
+  { "id": "vscode", "label": "VS Code", "icon": "💻", "color": "#2563eb", "action": { "type": "app", "target": "Visual Studio Code" } },
+  { "id": "finder", "label": "Finder", "icon": "📁", "color": "#4f46e5", "action": { "type": "app", "target": "Finder" } },
+  { "id": "spotlight", "label": "Spotlight", "icon": "🔍", "color": "#7c3aed", "action": { "type": "keys", "combo": "cmd+space" } },
+  { "id": "screenshot", "label": "Screenshot", "icon": "📸", "color": "#c026d3", "action": { "type": "keys", "combo": "cmd+shift+4" } },
+  { "id": "lock", "label": "Lock", "icon": "🔒", "color": "#475569", "action": { "type": "keys", "combo": "ctrl+cmd+q" } },
+  { "id": "github", "label": "GitHub", "icon": "🐙", "color": "#404040", "action": { "type": "url", "target": "https://github.com" } },
+  { "id": "youtube", "label": "YouTube", "icon": "▶️", "color": "#e11d48", "action": { "type": "url", "target": "https://youtube.com" } },
+  { "id": "mute", "label": "Mute", "icon": "🔇", "color": "#d97706", "action": { "type": "media", "command": "mute" } }
+]

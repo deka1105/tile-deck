@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+
+# Build output and caches
+build/
+*.app/
+__pycache__/
+node_modules/
+
+# Device dumps and firmware: personal data, large
+dumps/
+firmware/
+*.img
+*.bin
+
+# Local
+.DS_Store
+*.log

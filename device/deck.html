@@ -1,0 +1,500 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Tile Deck</title>
+<style>
+/* Chromium 69: grid gap ok, no flex gap, no aspect-ratio. */
+html,body{margin:0;height:100%;background:#070b14;color:#e5edf7;font-family:'Noto Sans','DejaVu Sans',sans-serif;
+  -webkit-user-select:none;user-select:none;overflow:hidden}
+.app{display:grid;grid-template-rows:56px 1fr;height:100%;box-sizing:border-box;padding:10px 14px 14px}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.title{font-size:26px;font-weight:700;display:flex;align-items:center}
+.version{font-size:15px;font-weight:500;color:#64748b;margin-left:6px}
+.tick{margin-left:6px;fill:#475569;transition:fill 200ms}.tick.on{fill:#22c55e}
+.chip{border:none;outline:none;background:#152033;color:#e5edf7;border-radius:18px;padding:8px 16px;
+  font-size:17px;font-weight:600;font-family:inherit;display:flex;align-items:center}
+.chip:active{filter:brightness(1.3)}
+.chip .auto{font-size:12px;font-weight:700;color:#070b14;background:#38bdf8;border-radius:8px;padding:2px 6px;margin-left:8px}
+.chip .auto.off{background:#475569;color:#cbd5e1}
+.status{font-size:15px;color:#93a4ba;display:flex;align-items:center;justify-content:flex-end;
+  white-space:nowrap;overflow:hidden}
+.dot{width:10px;height:10px;border-radius:5px;margin-right:8px;background:#64748b;flex:none}
+.dot.ok{background:#22c55e}.dot.bad{background:#ef4444}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);grid-gap:12px}
+.tile{position:relative;border:none;border-radius:18px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;color:#fff;outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform 90ms ease,filter 90ms ease;font-family:inherit}
+.tile:active,.tile.pressed{transform:scale(.96);filter:brightness(1.15)}
+.icon{font-family:'Noto Color Emoji',sans-serif;font-size:38px;line-height:1}
+.label{margin-top:8px;font-size:19px;font-weight:600}
+.panel{display:none;min-height:0}.panel.on{display:grid}
+.app{grid-template-rows:56px 18px 1fr}
+.dots{display:flex;justify-content:center;align-items:center}
+.pd{width:7px;height:7px;border-radius:4px;background:#334155;margin:0 5px;transition:all 150ms}
+.pd.on{background:#e5edf7;width:22px}
+.snips{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);grid-auto-rows:1fr;grid-gap:12px}
+.snips .label{font-size:17px;padding:0 8px;text-align:center}
+.clips{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);grid-gap:12px}
+.clip{position:relative;border:none;outline:none;border-radius:14px;background:#152033;color:#e5edf7;font-family:inherit;
+  text-align:left;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;
+  transition:transform 90ms ease,filter 90ms ease}
+.clip:active,.clip.pressed{transform:scale(.96);filter:brightness(1.3)}
+.clip.newest{box-shadow:inset 0 0 0 2px #38bdf8}
+.ctext{font-size:16px;line-height:1.3;word-break:break-all;white-space:pre-wrap;overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;font-family:'DejaVu Sans Mono',monospace}
+.cmeta{font-size:12px;color:#93a4ba;margin-top:6px}
+.clip.confirm{background:#b91c1c;box-shadow:none}.clip.confirm .cmeta{color:#fecaca;font-weight:700}
+.empty{color:#64748b;font-size:20px;display:flex;align-items:center;justify-content:center}
+.gh{grid-template-rows:auto 1fr;padding-top:4px}
+.ghhead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.ghtotal{font-size:40px;font-weight:700;line-height:1}.ghsub{font-size:16px;color:#93a4ba;margin-top:6px}
+.stat{text-align:right;margin-left:26px}.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{font-size:13px;color:#93a4ba;text-transform:uppercase;letter-spacing:.06em}
+#cal{display:block}
+.media{grid-template-rows:auto 1fr}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.mhead b{font-size:20px}.mstatus{font-size:15px;color:#93a4ba}
+.mgrid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:88px;grid-gap:8px;overflow-y:auto;min-height:0}
+.thumb{position:relative;border-radius:10px;overflow:hidden;background:#152033}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:700;background:rgba(0,0,0,.65);
+  color:#fff;border-radius:6px;padding:2px 6px}
+.overlay{position:fixed;left:0;top:0;width:100%;height:100%;background:#000;display:none;overflow:hidden}
+.overlay.on{display:block}
+#viewer{z-index:50}#saver{z-index:60}
+.stage{position:absolute;left:0;top:0;width:100%;height:100%}
+.stage img,.stage canvas{width:100%;height:100%;display:block}
+.vcap{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;font-size:15px;color:#cbd5e1;
+  background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.setss{position:absolute;right:14px;top:14px;border:none;outline:none;border-radius:16px;padding:10px 16px;
+  font-size:16px;font-weight:700;font-family:inherit;background:rgba(15,23,42,.85);color:#e5edf7}
+.setss.on{background:#facc15;color:#0f172a}
+.sclock{position:absolute;right:22px;bottom:16px;text-align:right;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.sclock b{display:block;font-size:64px;font-weight:700;line-height:1}
+.bright{position:fixed;left:50%;top:50%;width:300px;margin:-46px 0 0 -150px;padding:18px 20px;box-sizing:border-box;
+  background:rgba(15,23,42,.92);border-radius:18px;z-index:80;display:none;text-align:center}
+.bright.on{display:block}.bright span{font-size:17px;font-weight:600}
+.bbar{height:10px;border-radius:5px;background:#334155;margin-top:12px;overflow:hidden}
+.bbar i{display:block;height:100%;background:#facc15;border-radius:5px}
+.sclock span{font-size:18px;color:#e2e8f0}
+.flash{position:absolute;top:10px;right:12px;font-size:18px;font-weight:700}
+</style></head>
+<body><div class="app">
+  <div class="top">
+    <div class="title">Tile Deck <span class="version">v0.5.1</span><svg id="tick" class="tick" viewBox="0 0 24 24" width="20" height="20"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3L2.6 15.8l1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M7.5 12.2l3 3 6-6.2" fill="none" stroke="#070b14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <button id="chip" class="chip"><span id="pname">…</span><span id="auto" class="auto">AUTO</span></button>
+    <div class="status"><span id="dot" class="dot"></span><span id="msg">Starting…</span></div>
+  </div>
+  <div class="dots"><span class="pd"></span><span class="pd"></span><span class="pd"></span><span class="pd"></span><span class="pd"></span></div>
+  <div id="grid" class="grid panel on"></div>
+  <div id="gh" class="gh panel">
+    <div class="ghhead">
+      <div><div id="ghtotal" class="ghtotal">…</div><div id="ghsub" class="ghsub">Waiting for the Mac to fetch GitHub</div></div>
+      <div style="display:flex"><div class="stat"><b id="ghtoday">–</b><span>Today</span></div>
+        <div class="stat"><b id="ghstreak">–</b><span>Streak</span></div>
+        <div class="stat"><b id="ghbest">–</b><span>Best day</span></div></div>
+    </div>
+    <canvas id="cal"></canvas>
+  </div>
+  <div id="snips" class="snips panel"></div>
+  <div id="clips" class="clips panel"></div>
+  <div id="media" class="media panel">
+    <div class="mhead"><b id="mcount">Media</b><span id="mstatus" class="mstatus"></span></div>
+    <div id="mgrid" class="mgrid"></div>
+  </div>
+</div>
+<div id="viewer" class="overlay"><div id="vstage" class="stage"></div><div id="vcap" class="vcap"></div>
+  <button id="setss" class="setss">☆ Set as screensaver</button></div>
+<div id="bright" class="bright"><span id="btext">Brightness</span><div class="bbar"><i id="bfill"></i></div></div>
+<div id="saver" class="overlay"><div id="sstage" class="stage"></div>
+  <div class="sclock"><b id="stime"></b><span id="sdate"></span></div>
+</div>
+<script>
+var busy = {}, rev = -1, crev = -1, state = { profiles: [], profile: null, auto: true };
+function $(id) { return document.getElementById(id); }
+function setStatus(ok, text) {
+  $('dot').className = 'dot' + (ok === true ? ' ok' : ok === false ? ' bad' : '');
+  $('msg').textContent = text;
+}
+function post(path, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', path); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 6000;
+  x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb({ ok: false, error: 'bad reply' }); } };
+  x.onerror = x.ontimeout = function () { cb({ ok: false, error: 'bridge not responding' }); };
+  x.send(JSON.stringify(body));
+}
+function get(path, cb) {
+  var x = new XMLHttpRequest(); x.open('GET', path); x.timeout = 4000;
+  x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb(null); } };
+  x.onerror = x.ontimeout = function () { cb(null); };
+  x.send();
+}
+function render(tiles, grid, empty) {
+  grid = grid || $('grid');
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+  tiles.slice(0, 9).forEach(function (t) {
+    var b = document.createElement('button');
+    b.className = 'tile'; b.style.backgroundColor = t.color;
+    b.innerHTML = '<span class="icon"></span><span class="label"></span>';
+    b.firstChild.textContent = t.icon; b.lastChild.textContent = t.label;
+    b.onclick = function () {
+      if (busy[t.id]) return; busy[t.id] = true; b.className = 'tile pressed';
+      var t0 = Date.now();
+      post('/tap', { id: t.id }, function (r) {
+        busy[t.id] = false; b.className = 'tile';
+        var f = document.createElement('span'); f.className = 'flash';
+        f.textContent = r.ok ? '✓' : '!'; f.style.color = r.ok ? '#bbf7d0' : '#fecaca';
+        b.appendChild(f); setTimeout(function () { if (f.parentNode) b.removeChild(f); }, 800);
+        setStatus(r.ok, r.ok ? t.label + ' · ' + (Date.now() - t0) + ' ms' : t.label + ': ' + (r.error || 'failed'));
+      });
+    };
+    grid.appendChild(b);
+  });
+  if (!tiles.length && empty) {
+    var e = document.createElement('div'); e.className = 'empty'; e.style.gridColumn = '1 / 4';
+    e.textContent = empty; grid.appendChild(e);
+  }
+}
+
+// --- Panels: the knob (wheel events) cycles Tiles -> GitHub -> Snippets -> Clipboard -> Media; Back returns to Tiles.
+var panels = ['grid', 'gh', 'snips', 'clips', 'media'], panel = 0, lastTurn = 0;
+function show(i) {
+  panel = (i + panels.length) % panels.length;
+  panels.forEach(function (id, k) { $(id).className = $(id).className.replace(/ on\b/, '') + (k === panel ? ' on' : ''); });
+  var d = document.querySelectorAll('.pd');
+  for (var k = 0; k < d.length; k++) d[k].className = 'pd' + (k === panel ? ' on' : '');
+  if (panels[panel] === 'gh') drawCal();
+}
+window.addEventListener('wheel', function (e) {
+  var d = e.deltaY || e.deltaX, now = Date.now();
+  e.preventDefault();
+  if (wake(e) || !d || now - lastTurn < 220) return;
+  lastTurn = now;
+  if (viewing >= 0) openViewer(viewing + (d > 0 ? 1 : -1));
+  else show(panel + (d > 0 ? 1 : -1));
+}, { passive: false });
+// Knob press sends Enter: toggles the screensaver. Back sends Escape.
+document.addEventListener('keydown', function (e) {
+  var k = e.key || '', c = e.keyCode;
+  // Top buttons: 1 dims, 5 (the one sending "5" or "m") brightens. They don't wake the screensaver.
+  if (k === '1' || c === 49) { e.preventDefault(); brightness(-1); return; }
+  if (k === '5' || k === 'm' || k === 'M' || c === 53 || c === 77) { e.preventDefault(); brightness(1); return; }
+  if (k === 'Enter' || c === 13) {
+    e.preventDefault(); e.stopPropagation();
+    if (saverOn) stopSaver(); else startSaver();
+    lastInput = Date.now();
+  } else if (k === 'Escape' || c === 27) {
+    if (wake(e)) return;
+    // Back: closes the viewer, else goes home; on home it jumps to the Clipboard.
+    if (viewing >= 0) closeViewer(); else show(panel === 0 ? panels.indexOf('clips') : 0);
+  } else wake(e);
+}, true);
+
+var brightTimer = 0;
+function brightness(step) {
+  post('/brightness', { step: step }, function (r) {
+    if (!r.ok) { setStatus(false, r.error || 'Brightness failed'); return; }
+    var pct = Math.round(r.level * 100 / r.max);
+    $('btext').textContent = r.auto ? 'Brightness · Auto' : 'Brightness ' + pct + '%';
+    $('bfill').style.width = pct + '%';
+    $('bright').className = 'bright on';
+    clearTimeout(brightTimer);
+    brightTimer = setTimeout(function () { $('bright').className = 'bright'; }, 1500);
+  });
+}
+
+// --- Media: manifest from the bridge; files are served at /media/<id>.
+var mediaItems = [], mrev = null, viewing = -1, blobCache = { id: null, blob: null };
+function mediaURL(id) { return '/media/' + id; }
+function renderMedia() {
+  var g = $('mgrid');
+  while (g.firstChild) g.removeChild(g.firstChild);
+  $('mcount').textContent = mediaItems.length ? 'Media · ' + mediaItems.length : 'Media';
+  if (!mediaItems.length) {
+    var e = document.createElement('div'); e.className = 'empty'; e.style.gridColumn = '1 / 6'; e.style.gridRow = '1 / 4';
+    e.textContent = 'Drop images, GIFs or videos into ~/Pictures/TileDeck Media on the Mac';
+    g.appendChild(e); return;
+  }
+  mediaItems.forEach(function (it, i) {
+    var t = document.createElement('div'); t.className = 'thumb';
+    var im = document.createElement('img'); im.src = mediaURL(it.thumb); t.appendChild(im);
+    if (it.kind !== 'image') {
+      var b = document.createElement('span'); b.className = 'badge'; b.textContent = it.kind === 'gif' ? 'GIF' : '▶ VIDEO';
+      t.appendChild(b);
+    }
+    t.onclick = function () { openViewer(i); };
+    g.appendChild(t);
+  });
+}
+
+// Plays one item into a stage. Videos arrive as a flipbook: JPEG frames packed in one file.
+function Player(stage, fit) { this.stage = stage; this.fit = fit; this.token = 0; }
+Player.prototype.stop = function () {
+  this.token++;
+  while (this.stage.firstChild) this.stage.removeChild(this.stage.firstChild);
+};
+Player.prototype.play = function (it, onDone) {
+  this.stop();
+  var self = this, tok = this.token, st = this.stage;
+  function done(ms) { if (onDone) setTimeout(function () { if (tok === self.token) onDone(); }, ms); }
+  if (it.kind !== 'anim') {
+    var im = document.createElement('img'); im.style.objectFit = this.fit; im.src = mediaURL(it.id);
+    st.appendChild(im); done(it.kind === 'gif' ? 20000 : 10000); return;
+  }
+  var c = document.createElement('canvas'); c.width = 800; c.height = 480; st.appendChild(c);
+  var ctx = c.getContext('2d'), fit = this.fit;
+  getBlob(it.id, function (blob) {
+    if (tok !== self.token || !blob) return;
+    var offs = [], o = 0, n = it.frames.length, i = 0, iv = 1000 / (it.fps || 15), due = Date.now(), passes = 0;
+    it.frames.forEach(function (len) { offs.push(o); o += len; });
+    function step() {
+      if (tok !== self.token) return;
+      var u = URL.createObjectURL(blob.slice(offs[i], offs[i] + it.frames[i], 'image/jpeg')), im = new Image();
+      im.onload = im.onerror = function () {
+        URL.revokeObjectURL(u);
+        if (tok !== self.token) return;
+        setTimeout(function () {
+          if (tok !== self.token) return;
+          if (im.naturalWidth) draw(ctx, im, fit);
+          due += iv; if (Date.now() - due > 500) due = Date.now();
+          if (++i >= n) { i = 0; if (++passes === 1 && onDone) done(0); }
+          step();
+        }, Math.max(0, due - Date.now()));
+      };
+      im.src = u;
+    }
+    step();
+  });
+};
+function draw(ctx, im, fit) {
+  var W = 800, H = 480, s = fit === 'cover' ? Math.max(W / im.naturalWidth, H / im.naturalHeight)
+                                         : Math.min(W / im.naturalWidth, H / im.naturalHeight);
+  var w = im.naturalWidth * s, h = im.naturalHeight * s;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+}
+function getBlob(id, cb) {
+  if (blobCache.id === id) return cb(blobCache.blob);
+  var x = new XMLHttpRequest(); x.open('GET', mediaURL(id)); x.responseType = 'blob';
+  x.onload = function () { if (x.status === 200) { blobCache = { id: id, blob: x.response }; cb(x.response); } else cb(null); };
+  x.onerror = function () { cb(null); };
+  x.send();
+}
+
+var viewer = new Player($('vstage'), 'contain');
+function openViewer(i) {
+  if (!mediaItems.length) return;
+  viewing = (i + mediaItems.length) % mediaItems.length;
+  var it = mediaItems[viewing];
+  $('viewer').className = 'overlay on';
+  $('vcap').textContent = it.name + '  ·  ' + (viewing + 1) + ' of ' + mediaItems.length;
+  viewer.play(it);
+  markSaver();
+}
+// The screensaver plays one chosen item (by file name); until one is chosen, the first item.
+var ssName = null;
+function saverItem() {
+  for (var i = 0; i < mediaItems.length; i++) if (mediaItems[i].name === ssName) return mediaItems[i];
+  return mediaItems[0] || null;
+}
+function markSaver() {
+  if (viewing < 0) return;
+  var on = saverItem() === mediaItems[viewing];
+  $('setss').className = 'setss' + (on ? ' on' : '');
+  $('setss').textContent = on ? '★ Screensaver' : '☆ Set as screensaver';
+}
+$('setss').onclick = function (e) {
+  e.stopPropagation();
+  var name = mediaItems[viewing].name;
+  post('/screensaver', { name: name }, function (r) {
+    if (r.ok) { ssName = name; markSaver(); } else setStatus(false, r.error || 'failed');
+  });
+};
+function closeViewer() { viewing = -1; viewer.stop(); $('viewer').className = 'overlay'; }
+$('viewer').onclick = closeViewer;
+
+// --- Screensaver: after 5 idle minutes, or a knob press. Plays all media in turn, with a clock.
+var IDLE_MS = 5 * 60 * 1000, lastInput = Date.now(), saverOn = false, swallowUntil = 0;
+var saver = new Player($('sstage'), 'cover'), macOffset = 0, macTz = null;
+function startSaver() {
+  if (saverOn) return;
+  saverOn = true; closeViewer(); $('saver').className = 'overlay on'; tickClock();
+  nextSlide();
+}
+function nextSlide() {
+  if (!saverOn) return;
+  var it = saverItem();
+  if (it) saver.play(it); else saver.stop();
+}
+function stopSaver() { saverOn = false; saver.stop(); $('saver').className = 'overlay'; lastInput = Date.now(); }
+// Any input wakes the screensaver; that input does nothing else.
+function wake(e) {
+  lastInput = Date.now();
+  if (!saverOn) return false;
+  stopSaver(); swallowUntil = Date.now() + 600;
+  if (e && e.cancelable) e.preventDefault();
+  if (e) e.stopPropagation();
+  return true;
+}
+document.addEventListener('touchstart', function (e) { wake(e); }, { capture: true, passive: false });
+document.addEventListener('mousedown', function (e) { wake(e); }, true);
+document.addEventListener('click', function (e) {
+  if (Date.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+setInterval(function () {
+  if (!saverOn && Date.now() - lastInput > IDLE_MS) startSaver();
+  if (saverOn) tickClock();
+}, 1000);
+var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function tickClock() {
+  // The Car Thing's own clock is wrong, so use the Mac's time and time zone when known.
+  var d = macTz === null ? new Date() : new Date(Date.now() + macOffset + macTz * 60000), utc = macTz !== null;
+  var h = utc ? d.getUTCHours() : d.getHours(), m = utc ? d.getUTCMinutes() : d.getMinutes();
+  $('stime').textContent = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m;
+  $('sdate').textContent = DAYS[utc ? d.getUTCDay() : d.getDay()] + ', ' +
+    MONTHS[utc ? d.getUTCMonth() : d.getMonth()] + ' ' + (utc ? d.getUTCDate() : d.getDate());
+}
+
+// --- GitHub contribution calendar, drawn from what the Mac sent.
+var contrib = null, LV = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function drawCal() {
+  var c = contrib, cv = $('cal');
+  if (!c || !c.counts || !c.counts.length) return;
+  var counts = c.counts, n = counts.length, last = counts[n - 1], streak = 0, best = 0;
+  for (var i = n - 1; i >= 0; i--) { if (counts[i] > 0) streak++; else if (i < n - 1) break; }
+  for (i = 0; i < n; i++) if (counts[i] > best) best = counts[i];
+  $('ghtotal').textContent = fmt(c.total);
+  $('ghsub').textContent = 'contributions in the last year · @' + c.user;
+  $('ghtoday').textContent = fmt(last); $('ghstreak').textContent = streak + 'd'; $('ghbest').textContent = fmt(best);
+  var weeks = Math.ceil(n / 7), left = 30, top = 18;
+  var W = $('gh').clientWidth, H = $('gh').clientHeight - cv.offsetTop + $('gh').offsetTop;
+  var step = Math.max(6, Math.min(Math.floor((W - left) / weeks), Math.floor((H - top) / 7)));
+  var cell = step - 3;
+  cv.width = left + weeks * step; cv.height = top + 7 * step;
+  var x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+  x.font = '12px sans-serif'; x.fillStyle = '#93a4ba'; x.textBaseline = 'middle';
+  ['Mon', 'Wed', 'Fri'].forEach(function (t, k) { x.fillText(t, 0, top + (2 * k + 1) * step + cell / 2); });
+  var p = c.start.split('-'), d0 = new Date(+p[0], +p[1] - 1, +p[2]), lastMonth = -1, lastCol = -9;
+  for (i = 0; i < n; i++) {
+    var col = Math.floor(i / 7), row = i % 7;
+    if (row === 0) {
+      var m = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getMonth();
+      // The first column's month is only labelled if it is mostly visible.
+      if (col === 0 && d0.getDate() > 14) lastMonth = m;
+      if (m !== lastMonth) {
+        if (col - lastCol >= 3 && col < weeks - 2) { x.fillStyle = '#93a4ba'; x.fillText(MONTHS[m], left + col * step, 7); lastCol = col; }
+        lastMonth = m;
+      }
+    }
+    x.fillStyle = LV[+c.levels.charAt(i) || 0];
+    x.fillRect(left + col * step, top + row * step, cell, cell);
+  }
+}
+// --- Clipboard: previews of the Mac's last 9 text copies. Tap one to paste it on the Mac.
+var cliprev = -1, clipBusy = false;
+function renderClips(items) {
+  var g = $('clips');
+  while (g.firstChild) g.removeChild(g.firstChild);
+  if (!items.length) {
+    var e = document.createElement('div'); e.className = 'empty'; e.style.gridColumn = '1 / 4'; e.style.gridRow = '1 / 4';
+    e.textContent = 'Copy some text on the Mac and it shows up here'; g.appendChild(e); return;
+  }
+  items.forEach(function (c, i) {
+    var b = document.createElement('button'); b.className = 'clip' + (i === 0 ? ' newest' : '');
+    var t = document.createElement('div'); t.className = 'ctext'; t.textContent = c.text;
+    var m = document.createElement('div'); m.className = 'cmeta';
+    m.textContent = (i === 0 ? 'Latest · ' : '') + fmt(c.len) + ' chars' + (c.lines > 1 ? ' · ' + c.lines + ' lines' : '');
+    b.appendChild(t); b.appendChild(m);
+    // Press and hold to arm delete; tap again within 3 s to delete.
+    var holdTimer = 0, held = false, armed = false, disarmTimer = 0, metaText = m.textContent;
+    function disarm() { armed = false; clearTimeout(disarmTimer); b.className = b.className.replace(' confirm', ''); m.textContent = metaText; }
+    function hold() {
+      held = false; clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () {
+        held = true; armed = true; b.className += ' confirm'; m.textContent = 'Tap to delete';
+        disarmTimer = setTimeout(disarm, 3000);
+      }, 700);
+    }
+    function release() { clearTimeout(holdTimer); }
+    b.addEventListener('touchstart', hold); b.addEventListener('mousedown', hold);
+    ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (ev) { b.addEventListener(ev, release); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.onclick = function () {
+      if (held) { held = false; return; }  // the click that ends a long press
+      if (armed) {
+        disarm(); if (clipBusy) return; clipBusy = true;
+        post('/clipdel', { id: c.id }, function (r) {
+          clipBusy = false;
+          setStatus(r.ok, r.ok ? 'Clip deleted' : 'Delete: ' + (r.error || 'failed'));
+        });
+        return;
+      }
+      if (clipBusy) return; clipBusy = true; b.className += ' pressed';
+      post('/clip', { id: c.id }, function (r) {
+        clipBusy = false; b.className = b.className.replace(' pressed', '');
+        var f = document.createElement('span'); f.className = 'flash';
+        f.textContent = r.ok ? '✓' : '!'; f.style.color = r.ok ? '#bbf7d0' : '#fecaca';
+        b.appendChild(f); setTimeout(function () { if (f.parentNode) b.removeChild(f); }, 800);
+        setStatus(r.ok, r.ok ? 'Pasted on the Mac' : 'Paste: ' + (r.error || 'failed'));
+      });
+    };
+    g.appendChild(b);
+  });
+}
+
+// Tap the profile chip to cycle: Auto -> each profile -> Auto.
+$('chip').onclick = function () {
+  var list = state.profiles, next;
+  if (!list.length) return;
+  if (state.auto) next = list[0];
+  else {
+    var i = list.indexOf(state.profile);
+    next = i < 0 || i === list.length - 1 ? 'auto' : list[i + 1];
+  }
+  post('/select', { profile: next }, function (r) { if (!r.ok) setStatus(false, r.error || 'failed'); });
+};
+function poll() {
+  get('/status', function (s) {
+    $('tick').setAttribute('class', 'tick' + (s && s.mac ? ' on' : ''));
+    var m = $('msg').textContent;
+    if (!s) setStatus(false, 'Bridge not responding');
+    else if (!s.mac) setStatus(false, 'Waiting for Mac…');
+    else if (/^(Waiting|Starting|Bridge)/.test(m)) setStatus(true, 'Connected');
+    if (!s) return;
+    state.profiles = s.profiles || []; state.profile = s.profile; state.auto = !!s.auto;
+    $('pname').textContent = s.profile || 'Default';
+    $('auto').className = 'auto' + (s.auto ? '' : ' off');
+    $('auto').textContent = s.auto ? 'AUTO' : 'MANUAL';
+    if (s.rev !== rev) {
+      rev = s.rev;
+      get('/tiles.json', function (tiles) { if (tiles) render(tiles); });
+      get('/snippets.json', function (t) { if (t) render(t, $('snips'), 'No snippets yet: add tiles with a "text" action'); });
+    }
+    if (typeof s.now === 'number') { macOffset = s.now - Date.now(); macTz = s.tz || 0; }
+    $('mstatus').textContent = s.mstatus || '';
+    if (s.ss !== undefined && s.ss !== ssName) {
+      ssName = s.ss; markSaver();
+      if (saverOn) nextSlide();
+    }
+    if (s.mrev !== mrev) {
+      var want = s.mrev;
+      get('/media/manifest.json', function (m) {
+        if (!m) return;
+        mrev = want; mediaItems = m.items || []; renderMedia();
+        if (viewing >= mediaItems.length) closeViewer();
+        if (saverOn) nextSlide();
+        markSaver();
+      });
+    }
+    if (s.cliprev !== cliprev || (!s.mac && cliprev !== -2)) {
+      cliprev = s.mac ? s.cliprev : -2;
+      get('/clips.json', function (c) { if (c) renderClips(c); });
+    }
+    if (s.crev !== crev) {
+      crev = s.crev;
+      get('/contrib.json', function (c) { if (c && c.counts) { contrib = c; if (panels[panel] === 'gh') drawCal(); } });
+    }
+  });
+}
+show(0); poll(); setInterval(poll, 700);
+</script></body></html>
